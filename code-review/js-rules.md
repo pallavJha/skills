@@ -26,9 +26,13 @@ Do not suppress type errors with `@ts-ignore` or `as any`.
 Grep: `@ts-ignore|as any|: any\b`
 
 ### JS3 — Abbreviations in names are fully uppercased
-Acronyms and abbreviations in class, interface, variable, and function names must be fully uppercased. Do not title-case them.
+Every acronym or abbreviation in a class, interface, type, variable, or function name is fully uppercased: the common ones (`HTTP`, `URL`, `JSON`) and the domain or spec ones (`CIMD`, `DCR`, `KMS`, `ARN`, `MCP`) alike. Do not title-case them. If a word is an abbreviation, write it in caps unless there's a good reason not to.
 
-Grep: `(Http|Url|Uri|Api|Json|Xml|Html|Uuid|Sql|Css|Ui|Ip|Dns|Tls|Jwt|Arn|Mcp)[A-Z_(:;,\s]` — common abbreviations only; identifiers with other abbreviations (`Cimd`, `Dcr`, `Kms`) are still judged by reading. Also flag `guid` where the IDs are UUIDs.
+Good reasons, and only these:
+- **The abbreviation starts a camelCase name.** Lowercase the whole abbreviation: `httpClient`, `cimdURL`, `dcrRequest`, not `hTTPClient` or `CIMDURL` for a variable.
+- **An external name must match exactly.** A library export, a DOM or Node API, a wire field, or a column name keeps its own spelling: `XMLHttpRequest`, `encodeURIComponent`, `client_id`, `KmsKeyId` in an AWS response.
+
+Grep: `(Http|Url|Uri|Api|Json|Xml|Html|Uuid|Sql|Css|Ui|Ip|Dns|Tls|Jwt|Arn|Mcp|Cimd|Dcr|Kms|Oauth|Oidc|Sdk|Aws)[A-Z_(:;,\s]` — covers the usual suspects; any other abbreviation in title case is still a finding when read. Also flag `guid` where the IDs are UUIDs.
 
 ```ts
 // Bad
@@ -36,12 +40,18 @@ export interface HttpHeaders {
 export interface ApiResponse {
 export interface JsonSchema {
 export function parseUuid(): string {
+export interface CimdDocument {
+export function registerDcrClient(): Promise<void> {
+const kmsKeyArn = getKMSKeyArn();
 
 // Good
 export interface HTTPHeaders {
 export interface APIResponse {
 export interface JSONSchema {
 export function parseUUID(): string {
+export interface CIMDDocument {
+export function registerDCRClient(): Promise<void> {
+const kmsKeyARN = getKMSKeyARN();
 ```
 
 ### JS4 — Use path aliases instead of deep relative imports
