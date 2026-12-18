@@ -227,7 +227,7 @@ A variable's name is its only documentation at the call site. Three failure mode
 
 1. **Truncated-word abbreviations** (`tn`, `sp`, `cur`, `ph`). Save no real space, lose all meaning. Use the word.
 2. **Single-letter locals outside tight idioms.** `i`/`j` as loop indices, `e`/`err` in a catch, `_` for unused are fine. `t` for a target or `m` for a match is not.
-3. **Generic placeholders** (`data`, `result`, `value`, `item`, `page`, `stored`, `call`, `entry`). Pick a name that says what the thing is — `payload`, `charSpan`, `textNode`, `workspaceListResponse`.
+3. **Generic placeholders** (`data`, `result`, `value`, `item`, `page`, `stored`, `call`, `entry`). Pick a name that says what the thing is — `payload`, `charSpan`, `textNode`, `orderListResponse`.
 4. **Names that describe the shape, not the content.** `page` tells you it's paginated, not what it's a page of. `stored` tells you where it came from, not what it is. Name the domain thing.
 5. **Names that suggest the wrong type.** A plural noun (`bytes`, `rows`, `items`, `chars`) reads as the collection itself, so it must not hold a number. Name a count, length, or size for what it measures: `byteLength`, `rowCount`, `itemCount`. When the value comes from a well-named call, reuse that call's name: `Buffer.byteLength()` → `byteLength`, `array.length` → `itemCount`.
 
@@ -246,15 +246,15 @@ if (byteLength > MAX_PLAINTEXT_BYTES) {
 let t = byType.get(type);
 const lo = Math.max(sp.from, tn.start);
 const hi = Math.min(sp.to, tn.start + tn.len);
-const page = await fetchFromAPI('/workspaces');
+const page = await fetchFromAPI('/orders');
 const stored = readStored();
 
 // Good
 let target = byType.get(type);
 const overlapStart = Math.max(charSpan.from, textNode.start);
 const overlapEnd = Math.min(charSpan.to, textNode.start + textNode.len);
-const workspaceListResponse = await fetchFromAPI('/workspaces');
-const recentWorkspaceIds = getRecentWorkspaceIds();
+const orderListResponse = await fetchFromAPI('/orders');
+const recentOrderIds = getRecentOrderIds();
 ```
 
 The same applies in every language the change touches (shell, Lua, SQL aliases, YAML keys).
@@ -329,12 +329,12 @@ A function name starts with a verb that says what it does, followed by the thing
 | `zodOf(schema)` | `convertToZodSchema(schema)` | no verb; `Of` hides the direction |
 | `rowSchema(fields)` | `generateFilteredObjectSchema(fields)` | reads as a constant, not a builder |
 | `checkRequest(req)` | `validateAuthorizeRequest(req)` | `check` says nothing about failure; which request? |
-| `readStored()` | `getRecentWorkspaceIds()` | names the storage, not the data |
-| `claimRecentWorkspaces()` | `cleanupRecentWorkspacesIfRequired()` | wrong verb (nothing is claimed) |
+| `readStored()` | `getRecentOrderIds()` | names the storage, not the data |
+| `claimRecentOrders()` | `cleanupRecentOrdersIfRequired()` | wrong verb (nothing is claimed) |
 | `loadPermittedResource()` | `loadResource()` | the qualifier is false |
 | `takeCall()` | `dequeueToolCall()` | vague verb, vague noun |
 
-Take the verb from the domain's standard vocabulary, not a new metaphor: `deleteSnapshot`, not `reapSnapshot` (see R8).
+Take the verb from the domain's standard vocabulary, not a new metaphor: `deleteExpiredSessions`, not `cullSessions` (see R8).
 
 Constants follow the same idea: say which subset they hold. `GRANT_TYPES` → `SUPPORTED_GRANT_TYPES`.
 
@@ -406,18 +406,18 @@ A guard that combines several unrelated exit reasons with `||` makes the reader 
 
 ```ts
 // Bad
-if (workspaceId === null || user.getWorkspace(workspaceId) || !recentIds.includes(workspaceId)) {
+if (orderId === null || user.getOrder(orderId) || !recentIds.includes(orderId)) {
   return;
 }
 
 // Good
-if (!workspaceId) {
+if (!orderId) {
   return;
 }
-if (user.getWorkspace(workspaceId)) {
+if (user.getOrder(orderId)) {
   return;
 }
-if (!recentIds.includes(workspaceId)) {
+if (!recentIds.includes(orderId)) {
   return;
 }
 

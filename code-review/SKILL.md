@@ -115,28 +115,28 @@ Use a short sentence that tells the developer what you're looking at. For exampl
   // lets a confidential client call /introspect; never implies client_credentials
 
   // Bad — five lines of argument for one regex
-  // html and css: compressed with zstd, and the gateway decompresses them itself before
+  // html and css: compressed with zstd, and the proxy decompresses them itself before
   // serving, because nginx rewrites the object URLs inside their text and cannot read zstd.
-  // Must list the same types as DECODED_TYPES in gateway/s3.ts. A type listed here but
-  // not there leaves the gateway still compressed: nginx cannot rewrite it, and …
-  const GATEWAY_DECODED_MIME = /^(?:text\/html|text\/css)\b/i;
+  // Must list the same types as DECODED_TYPES in proxy/s3.ts. A type listed here but
+  // not there leaves the proxy still compressed: nginx cannot rewrite it, and …
+  const PROXY_DECODED_MIME = /^(?:text\/html|text\/css)\b/i;
 
   // Good
-  // Types the gateway decompresses so nginx can rewrite their URLs; keep in sync with DECODED_TYPES.
-  const GATEWAY_DECODED_MIME = /^(?:text\/html|text\/css)\b/i;
+  // Types the proxy decompresses so nginx can rewrite their URLs; keep in sync with DECODED_TYPES.
+  const PROXY_DECODED_MIME = /^(?:text\/html|text\/css)\b/i;
   ```
 - **R8** Use the standard vocabulary of the domain, the libraries, and the repo. Flag new metaphors and private jargon in identifiers, comments, logs, error messages, docs, and commit messages: `seal`, `reap`, `sweep`, `lend`, `stash`, `refuse`, `mint`. Before accepting a word, check whether the repo, the library's API, or the spec already uses it in that sense. If none of them does, use the plain word they use.
 
   This matters because:
   - Readers search for the standard word. A grep for `encrypt` or `delete` finds nothing when the code says `seal` or `reap`.
-  - Every teammate has to learn a private dialect, and the code no longer lines up with the calls inside it, like a `reapSnapshot()` that runs `DELETE`, or a `seal()` that calls `createCipheriv`.
+  - Every teammate has to learn a private dialect, and the code no longer lines up with the calls inside it, like a `cullSessions()` that runs `DELETE`, or a `seal()` that calls `createCipheriv`.
   - The words leak out into logs, errors, and APIs that other people read.
 
   | Invented | Standard |
   |---|---|
   | `seal` / `unseal` / `open` (crypto) | `encrypt` / `decrypt` |
   | `wrap` / `unwrap` a data key | `encrypt` / `decrypt`; AWS KMS calls it the *encrypted data key* |
-  | `reap`, `sweep`, `prune` rows or objects | `delete`, `cleanup` |
+  | `reap`, `sweep`, `prune`, `cull` rows or objects | `delete`, `cleanup` |
   | `store`, `stash`, `park` a row | `insert`, `save`, `upsert` |
   | `lend`, `hand out` | `provide`, `get`, `pass` |
   | `refuse`, `refusal` | `reject`, `rejection`; in HTTP, "returns 4xx" |
@@ -154,7 +154,7 @@ Use a short sentence that tells the developer what you're looking at. For exampl
    * Lends out the plain DEK one use at a time.
    */
   function sealValue(key: Buffer, plaintext: Buffer): string { /* … */ }
-  const reapedIds = await reapSnapshots(expiredIds);
+  const culledCount = await cullSessions(expiresBefore);
   log('refused client', clientId);
 
   // Good
@@ -162,11 +162,11 @@ Use a short sentence that tells the developer what you're looking at. For exampl
    * Provides the decrypted DEK for one use at a time.
    */
   function encryptValue(key: Buffer, plaintext: Buffer): string { /* … */ }
-  const deletedIds = await deleteSnapshots(expiredIds);
+  const deletedCount = await deleteExpiredSessions(expiresBefore);
   log('rejected client', clientId);
   ```
 
-  Grep: `\b(un)?seal|\breap|\bsweep|\blend(s|ing)?\b|\bstash|\brefus(e|ed|es|al)|\bmint(s|ed)?\b|\bclaim(ed|s)?[A-Z_]|\bstamp(s|ed)?\b|\bunwrap|\bwrapped (DEK|key)` (case-insensitive; dismiss uses in the sense the source defines, as listed above)
+  Grep: `\b(un)?seal|\breap|\bsweep|\bcull|\blend(s|ing)?\b|\bstash|\brefus(e|ed|es|al)|\bmint(s|ed)?\b|\bclaim(ed|s)?[A-Z_]|\bstamp(s|ed)?\b|\bunwrap|\bwrapped (DEK|key)` (case-insensitive; dismiss uses in the sense the source defines, as listed above)
 
 ### Design & maintainability
 - **M1** Flag functions longer than ~50 lines or with more than 3 levels of nesting. These are candidates for extraction — not as a style preference, but because deep nesting hides bugs.
@@ -229,19 +229,19 @@ Use a short sentence that tells the developer what you're looking at. For exampl
   ```ts
   // Bad — a copy of KMSClient's shape that exists only for the test fake
   /**
-   * The part of `KMSClient` the vault uses, so tests can pass a fake.
+   * The part of `KMSClient` the encryptor uses, so tests can pass a fake.
    */
   export interface KMSSender {
     send(command: DecryptCommand): Promise<DecryptCommandOutput>;
   }
-  export function createVault(kms: KMSSender) { /* … */ }
+  export function createEncryptor(kms: KMSSender) { /* … */ }
 
   // Good — depend on the real type
   import { KMSClient } from '@aws-sdk/client-kms';
 
-  export function createVault(kms: KMSClient) { /* … */ }
+  export function createEncryptor(kms: KMSClient) { /* … */ }
 
-  // vault.test.ts
+  // encryptor.test.ts
   const kmsMock = mockClient(KMSClient); // aws-sdk-client-mock
   kmsMock.on(DecryptCommand).resolves({ Plaintext: dataKey });
   ```
@@ -285,7 +285,7 @@ Give each finding a number. Lead with what happens in the code. Name the trigger
 
 Example warning
 
-> 1. When the gateway returns an HTML error page, the order client reports a JSON syntax error. Check the content type before calling `json()` so the caller can see the HTTP error. (`orders.ts:42`, JS6)
+> 1. When the proxy returns an HTML error page, the order client reports a JSON syntax error. Check the content type before calling `json()` so the caller can see the HTTP error. (`orders.ts:42`, JS6)
 
 Include a code snippet only if the fix is hard to describe in one line. Group repeated instances of the same style issue into one finding and list the affected lines.
 
