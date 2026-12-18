@@ -42,9 +42,10 @@ Also triggers automatically when you ask Claude to review code.
 - **Bugs** — swallowed errors, bare `return err`, resource leaks, missing timeouts
 - **Performance** — allocations in loops, N+1 queries, O(n²) on unbounded input, blocking in async
 - **Comments** — flags bloat, never suggests adding comments
-- **Design** — functions >50 lines, >3 nesting levels, boolean flag params, mixed abstraction levels, dead code
+- **Design** — functions >50 lines, >3 nesting levels, boolean flag params, mixed abstraction levels, dead code, parameters injected only for tests, single-use wrappers, duplicated utilities
+- **Naming & logging** — `<verb><Subject>` function names, comments that stand on their own, standard vocabulary instead of invented words (`encrypt`, not `seal`), logs a human can act on
 
-Output: file, line, issue, why, fix. Verdict is **Approve** or **Request changes**.
+During a review, the skill tells you which changes it’s reading. In the final report, each finding explains what can go wrong, who or what it affects, and how to fix it. The file, line, and rule ID appear after the explanation. The report ends with **Approve** or **Request changes**.
 
 ## Language rules
 
@@ -57,5 +58,5 @@ code-review/
 └── README.md
 ```
 
-Skill reads the matching rule file based on language. Add more and update step 3 in `SKILL.md`.
+The skill reads the rule files for the languages in the change. If you add a rule file, list it under “List the rules that apply” in `SKILL.md`.
 
