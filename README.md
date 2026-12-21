@@ -2,6 +2,8 @@
 
 Claude Code skills I tend to use. Each directory is a self-contained skill that can be symlinked to the current project. 
 
+![Two engineers struggling to understand AI-generated code](./assets/code-review-comic.webp)
+
 ## What's here
 
 | Skill | What it does |
