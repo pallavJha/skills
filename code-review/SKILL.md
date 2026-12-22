@@ -87,10 +87,10 @@ Use a short sentence that tells the developer what you're looking at. For exampl
   // runs over plain http, so the scheme is https unless the host is loopback.
   export function getPublicURL(request: Request): string { /* … */ }
 
-  // Good — one line, then tags carry the detail; the example breathes:
+  // Good
   /**
    * Builds the public request URL from the `Host` header. Scheme is `https`, or `http` for loopback hosts.
-   * @note The app runs behind nginx, so `request.url` only ever reports `localhost:<port>`; the real host is in the `Host` header.
+   * @note Behind Nginx, `request.url` reports `localhost:<port>`. Use the `Host` header to get the public host.
    *
    * @example
    * // req: Host 'example.com', GET /hook/a/b?x=1
@@ -102,13 +102,38 @@ Use a short sentence that tells the developer what you're looking at. For exampl
   export function getPublicURL(request: Request): string { /* … */ }
   ```
 - **R7** A comment must make sense to someone reading it cold. That reader wasn't in the conversation, the debugging session, or the design discussion that produced the code. Flag:
-  - clauses joined with no visible link between them
+  - clauses joined with no clear connection. If a semicolon introduces a new topic, give that topic its own sentence. Drop the clause if it adds no useful detail.
   - rationale written like a legal brief, with every caveat and edge case argued out
   - comments that describe another component's behavior (link to it, or move the comment to where that behavior lives)
   - `@example` outputs that depend on config values and will drift
   - process words that no one on the team uses ("sweep", "pass 2", "the new path")
 
-  Rewrite as one plain sentence about what the code does or why. Point to an external reference (RFC, MDN) instead of paraphrasing it.
+  Give each sentence one job. When a comment explains a fallback, say what normally happens first. Then name the condition that triggers the fallback. When describing a field, say what it contains and leave out answers to questions the code never raises. Point to an external reference (RFC, MDN) when readers need the full specification.
+
+  **Request context**
+
+  ```ts
+  // Bad
+  /** A context under the `X-Request-Id` nginx set on `req`, or under a fresh id when there is none or it is unsafe. */
+
+  // Good
+  /**
+   * The context uses the request ID from the `x-request-id` header that Nginx sets.
+   * If the header is missing or its value is unsafe, the context uses a randomly generated ID.
+   */
+  ```
+
+  **Nginx access log**
+
+  ```nginx
+  # Bad
+  # nginx's log format plus the request id the db-server logs under; $remote_user is the client name, never its password
+
+  # Good
+  # The Nginx access log includes the request ID.
+  # Use that ID to find the same request in the db-server logs.
+  # $remote_user is the client name.
+  ```
 
   ```ts
   // Bad — the second clause only makes sense to its author
@@ -122,7 +147,8 @@ Use a short sentence that tells the developer what you're looking at. For exampl
   const PROXY_DECODED_MIME = /^(?:text\/html|text\/css)\b/i;
 
   // Good
-  // Types the proxy decompresses so nginx can rewrite their URLs; keep in sync with DECODED_TYPES.
+  // The proxy decompresses these types so nginx can rewrite their URLs.
+  // Keep this list in sync with DECODED_TYPES.
   const PROXY_DECODED_MIME = /^(?:text\/html|text\/css)\b/i;
   ```
 - **R8** Use the standard vocabulary of the domain, the libraries, and the repo. Flag new metaphors and private jargon in identifiers, comments, logs, error messages, docs, and commit messages: `seal`, `reap`, `sweep`, `lend`, `stash`, `refuse`, `mint`. Before accepting a word, check whether the repo, the library's API, or the spec already uses it in that sense. If none of them does, use the plain word they use.
