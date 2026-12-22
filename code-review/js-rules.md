@@ -450,15 +450,17 @@ A function signature is a contract, so document every `@param` and `@return`, ev
 ### JS16 — JSDoc must be crisp, never loquacious
 One short sentence for the contract, one line per `@param`/`@return`. No "this function does X" preambles, no prose walls. Add `@example` only when it surfaces an edge case the types don't convey.
 
-### JS17 — Inline per-property descriptions inside `{{…}}` object types
-For a multi-field options object, keep the object-literal type intact and put each property's description on the same line after its type. Don't split into separate `@param [opts.foo]` lines and don't describe all fields in one prose paragraph.
+### JS17 — Describe each option beside its type
+When individual options need an explanation, use a JSDoc `@typedef` with one `@property` per option. Put the description after the property name. Square brackets mark an optional property or parameter.
 
 ```js
-// Good
 /**
- * @param {{
- *   nonce?: string  client nonce preserved across the oauth2 hop.
- * }} [opts]
+ * @typedef {object} RedirectOptions
+ * @property {string} [nonce] - Client nonce to preserve across the redirect.
+ */
+
+/**
+ * @param {RedirectOptions} [opts]
  */
 ```
 
